@@ -27,10 +27,21 @@ async function shrink(file) {
 }
 function picker(p) {
   const image = !!p.img_ver, src = image ? imgCache[p.id]?.data : '';
-  return `<div class="picbox"><div class="seg"><button type="button" data-a="mode" data-mode="emoji" class="${image ? '' : 'on'}">😊 อีโมจิ</button><button type="button" data-a="mode" data-mode="image" class="${image ? 'on' : ''}">🖼️ รูปภาพ</button></div>
+  return `<div class="picbox"><div class="seg"><button type="button" data-a="mode" data-mode="emoji" class="${image ? '' : 'on'}">${icon('smile')} อีโมจิ</button><button type="button" data-a="mode" data-mode="image" class="${image ? 'on' : ''}">${icon('image')} รูปภาพ</button></div>
     <input type="hidden" name="pic_mode" value="${image ? 'image' : 'emoji'}">
     <div id="emojiBox" ${image ? 'hidden' : ''}>${field('อีโมจิ', 'emoji', p.emoji)}</div>
-    <div id="imageBox" ${image ? '' : 'hidden'}><img id="preview" class="preview" alt="" ${src ? `src="${esc(src)}"` : 'hidden'}><label class="btn file">📷 เลือกรูป<input type="file" id="file" accept="image/*" hidden></label></div></div>`;
+    <div id="imageBox" ${image ? '' : 'hidden'}><img id="preview" class="preview" alt="" ${src ? `src="${esc(src)}"` : 'hidden'}><label class="btn file">${icon('camera')} เลือกรูป<input type="file" id="file" accept="image/*" hidden></label></div></div>`;
+}
+async function receive(id) {
+  const f = await ui.form('รับ / ปรับสต็อก', [{name: 'qty', label: 'จำนวน (ติดลบ = ตัดออก)', attr: 'type="number" step="1" required'},
+    {name: 'reason', label: 'เหตุผล', value: 'รับสินค้าเข้า'}], 'บันทึก', 'box');
+  if (f && +f.qty) await act('stock', {id, qty: +f.qty, reason: f.reason});
+}
+// บาร์โค้ดซ้ำกับสินค้าที่มีอยู่: ถามว่าจะรับเข้าสต็อกเลยไหม
+async function checkBarcode(code) {
+  const p = D.products.find(x => x.barcode === code && x.id !== editing);
+  if (!p) return toast('ใส่บาร์โค้ด ' + code + ' แล้ว');
+  if (await ui.confirm('มีสินค้านี้แล้ว', `${p.name} คงเหลือ ${p.stock} ต้องการรับเข้าสต็อกไหม`, {ok: 'รับเข้าสต็อก', icon: 'box'})) await receive(p.id);
 }
 const VIEWS = {
   sum() {
@@ -50,7 +61,7 @@ const VIEWS = {
   products() {
     const p = D.products.find(x => x.id === editing) || {price: '', cost: '', stock: 0, active: true};
     return `<form class="card form" novalidate data-f="product"><h3>${p.id ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'}</h3>
-      ${field('ชื่อสินค้า', 'name', p.name, 'required')}${field('บาร์โค้ด', 'barcode', p.barcode)}${field('หมวด', 'category', p.category)}${picker(p)}
+      ${field('ชื่อสินค้า', 'name', p.name, 'required')}<div class="barcode">${field('บาร์โค้ด', 'barcode', p.barcode, 'inputmode="numeric"')}<button type="button" class="btn" data-a="scan">${icon('scan')} สแกน</button></div>${field('หมวด', 'category', p.category)}${picker(p)}
       ${field('ราคาขาย', 'price', p.price, 'type="number" step="0.01" min="0" required')}${field('ต้นทุน', 'cost', p.cost, 'type="number" step="0.01" min="0" required')}
       ${p.id ? `<div>สถานะ${selectField('active', [['true', 'ขายอยู่'], ['false', 'เลิกขาย']], String(p.active))}</div>` : field('สต็อกเริ่มต้น', 'stock', 0, 'type="number" min="0"')}
       <button class="btn primary">บันทึก</button>${p.id ? '<button type="button" class="btn" data-a="new">ยกเลิก</button>' : ''}</form>` +
@@ -103,6 +114,11 @@ $('#view').onsubmit = guard(async e => {
   if (kind === 'product' && p.pic_mode === 'image' && picData) p.image = picData;
   await act(kind, p);
 });
+$('#view').onkeydown = guard(async e => {
+  if (e.key !== 'Enter' || e.target.name !== 'barcode') return;
+  e.preventDefault();
+  const code = e.target.value.trim(); if (code) await checkBarcode(code);
+});
 $('#view').onclick = guard(async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, id = +b.dataset.id;
@@ -114,15 +130,15 @@ $('#view').onclick = guard(async e => {
   }
   if (a === 'edit') { editing = id; render(); scrollTo(0, 0); }
   if (a === 'new') { editing = null; render(); }
-  if (a === 'stock') {
-    const f = await ui.form('รับ / ปรับสต็อก', [{name: 'qty', label: 'จำนวน (ติดลบ = ตัดออก)', attr: 'type="number" step="1" required'},
-      {name: 'reason', label: 'เหตุผล', value: 'รับสินค้าเข้า'}], 'บันทึก', '📦');
-    if (f && +f.qty) await act('stock', {id, qty: +f.qty, reason: f.reason});
+  if (a === 'stock') await receive(id);
+  if (a === 'scan') {
+    const code = await scanBarcode();
+    if (code) { b.closest('form').barcode.value = code; await checkBarcode(code); }
   }
-  if (a === 'void' && await ui.confirm('คืนบิล #' + id + '?', 'สต็อกจะถูกคืน ส่วนเงินต้องคืนลูกค้าเอง', {ok: 'คืนบิล', danger: true, icon: '↩️'})) await act('void', {id});
-  if (a === 'delexp' && await ui.confirm('ลบรายจ่ายนี้?', '', {ok: 'ลบ', danger: true, icon: '🗑️'})) await act('expense_delete', {id});
+  if (a === 'void' && await ui.confirm('คืนบิล #' + id + '?', 'สต็อกจะถูกคืน ส่วนเงินต้องคืนลูกค้าเอง', {ok: 'คืนบิล', danger: true, icon: 'undo'})) await act('void', {id});
+  if (a === 'delexp' && await ui.confirm('ลบรายจ่ายนี้?', '', {ok: 'ลบ', danger: true, icon: 'trash'})) await act('expense_delete', {id});
   if (a === 'pin') {
-    const f = await ui.form('เปลี่ยน PIN', [{name: 'pin', label: 'PIN ใหม่ 6-12 หลัก', attr: 'type="password" inputmode="numeric" pattern="[0-9]{6,12}" required'}], 'บันทึก', '🔑');
+    const f = await ui.form('เปลี่ยน PIN', [{name: 'pin', label: 'PIN ใหม่ 6-12 หลัก', attr: 'type="password" inputmode="numeric" pattern="[0-9]{6,12}" required'}], 'บันทึก', 'key');
     if (f) await act('staff', {id, pin: f.pin});
   }
   if (a === 'toggle') await act('staff', {id, active: !D.staff.find(s => s.id === id).active});
@@ -133,7 +149,7 @@ $('#out').onclick = guard(async () => { await rpc('dp_logout', {p_token: session
 guard(async () => {
   session = JSON.parse(localStorage.getItem('dp_admin') || 'null');
   if (!session) {
-    session = await loginScreen('🔒 ใส่รหัสผู้ดูแล', true);
+    session = await loginScreen('ใส่รหัสผู้ดูแล', true);
     if (session.remember) localStorage.setItem('dp_admin', JSON.stringify(session));
   }
   await load();
