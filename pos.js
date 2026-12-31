@@ -8,6 +8,7 @@ const total = () => Math.round((subtotal() - discount()) * 100) / 100;
 
 async function load() {
   D = await rpc('dp_pos_data', {p_token: session.token, p_register: REG});
+  await loadImages(session.token, D.products);
   $('#storeName').textContent = D.settings.store_name;
   $('#me').textContent = D.me.name;
   $('#shiftBtn').textContent = D.shift ? 'ปิดกะ' : 'เปิดกะ';
@@ -20,7 +21,7 @@ function render() {
   const q = $('#search').value.trim().toLowerCase();
   $('#grid').innerHTML = D.products.filter(p => (cat === 'ทั้งหมด' || p.category === cat) && (!q || p.name.toLowerCase().includes(q) || (p.barcode || '').includes(q)))
     .map(p => `<button class="item" data-id="${p.id}" ${p.stock <= 0 ? 'disabled' : ''}>
-      <span class="emoji">${esc(p.emoji)}</span><span class="name">${esc(p.name)}</span><b>${baht(p.price)}</b>
+      ${thumb(p)}<span class="name">${esc(p.name)}</span><b>${baht(p.price)}</b>
       <small class="${p.stock <= D.settings.low_stock ? 'low' : ''}">${p.stock <= 0 ? 'สินค้าหมด' : 'เหลือ ' + p.stock}</small></button>`).join('') || '<p class="muted">ไม่พบสินค้า</p>';
   $('#lines').innerHTML = cart.map(c => { const p = product(c.id); return `<div class="line">
       <div><b>${esc(p.name)}</b><small>${baht(p.price)}</small></div>
@@ -98,7 +99,7 @@ function qrModal(o) {
   };
   const timer = setInterval(tick, 1000); tick();
   const act = a => guard(async () => {
-    if (a === 'cancel' && !confirm('ยกเลิกบิลนี้? (ถ้าลูกค้าโอนแล้วห้ามยกเลิก)')) return;
+    if (a === 'cancel' && !await ui.confirm('ยกเลิกบิลนี้?', 'ถ้าลูกค้าโอนเงินแล้ว ห้ามยกเลิก', {ok: 'ยกเลิกบิล', danger: true, icon: '⚠️'})) return;
     let r;
     try { r = await rpc('dp_qr_action', {p_token: session.token, p_order: o.id, p_action: a}); }
     catch (e) { await load(); if (!D.pending) closeModal(); throw e; }
@@ -145,7 +146,7 @@ $('#search').onkeydown = e => {
 // เครื่องยิงบาร์โค้ด USB/Bluetooth พิมพ์เร็วแล้วกด Enter แม้ไม่ได้โฟกัสช่องค้นหา
 let buf = '', lastKey = 0;
 addEventListener('keydown', e => {
-  if (!D || $('#modal').innerHTML || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (!D || $('#modal').innerHTML || $('.dlg') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (Date.now() - lastKey > 100) buf = '';
   lastKey = Date.now();
   if (e.key === 'Enter') { if (buf.length >= 4) { e.preventDefault(); scanCode(buf); } buf = ''; }
@@ -174,10 +175,10 @@ $('#scanBtn').onclick = camera;
 $('#displayBtn').onclick = () => open('display.html?r=' + encodeURIComponent(REG), 'dp_display');
 $('#shiftBtn').onclick = guard(async () => {
   const opening = !D.shift;
-  const v = prompt(opening ? 'เงินทอนตั้งต้นในลิ้นชัก (บาท)' : 'นับเงินสดในลิ้นชักได้ (บาท)');
-  if (v === null || v.trim() === '') return;
-  const h = await rpc('dp_shift', {p_token: session.token, p_register: REG, p_action: opening ? 'open' : 'close', p_amount: +v});
-  if (!opening) alert(`ควรมี ${baht(h.expected_cash)}\nนับได้ ${baht(h.counted_cash)}\nส่วนต่าง ${baht(h.counted_cash - h.expected_cash)}`);
+  const f = await ui.form(opening ? 'เปิดกะ' : 'ปิดกะ', [{name: 'amount', label: opening ? 'เงินทอนตั้งต้นในลิ้นชัก (บาท)' : 'นับเงินสดในลิ้นชักได้ (บาท)', attr: 'type="number" min="0" step="0.01" inputmode="decimal" required'}], opening ? 'เปิดกะ' : 'ปิดกะ', '💰');
+  if (!f) return;
+  const h = await rpc('dp_shift', {p_token: session.token, p_register: REG, p_action: opening ? 'open' : 'close', p_amount: +f.amount});
+  if (!opening) await ui.alert('ปิดกะเรียบร้อย', `<div class="row"><span>ควรมี</span><b>${baht(h.expected_cash)}</b></div><div class="row"><span>นับได้</span><b>${baht(h.counted_cash)}</b></div><div class="row"><span>ส่วนต่าง</span><b>${baht(h.counted_cash - h.expected_cash)}</b></div>`, '💰');
   await load();
 });
 $('#logoutBtn').onclick = guard(async () => { await rpc('dp_logout', {p_token: session.token}); localStorage.removeItem('dp_cashier'); location.reload(); });
