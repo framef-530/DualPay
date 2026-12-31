@@ -4,18 +4,20 @@ function draw() {
   if (d.server_now) offset = new Date(d.server_now) - Date.now();
   let mode = d.mode || 'idle';
   if (mode === 'paid' && Date.now() + offset - at > 12000) mode = 'idle';
-  const lines = (d.items || []).map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${baht(i.price)}</td><td>${baht(i.price * i.qty)}</td></tr>`).join('');
-  const table = `<div class="list"><table><thead><tr><th>รายการ</th><th>จำนวน</th><th>ราคา</th><th>รวม</th></tr></thead><tbody>${lines}</tbody></table></div>`;
-  const disc = +d.discount ? `<p>ส่วนลด ${baht(d.discount)}</p>` : '';
+  const list = d.items || [];
+  const lines = list.map((i, n) => `<li><span class="no">${n + 1}</span><div><b>${esc(i.name)}</b><small>${baht(i.price)} × ${i.qty}</small></div><b>${baht(i.price * i.qty)}</b></li>`).join('');
+  const bill = `<section class="dbill"><h2>🛒 รายการสินค้า <small>${list.reduce((n, i) => n + i.qty, 0)} ชิ้น</small></h2><ul class="list">${lines}</ul>
+    <div class="dsum"><div class="row"><span>รวมสินค้า</span><span>${baht(d.subtotal)}</span></div><div class="row"><span>ส่วนลด</span><span>-${baht(d.discount)}</span></div><div class="row net"><span>ยอดสุทธิ</span><b>${baht(d.total)}</b></div></div></section>`;
+  const banner = `<div class="banner"><span>ยอดชำระ</span><div class="huge">${baht(d.total)}</div></div>`;
   let body;
-  if (mode === 'cart') body = `<div class="split">${table}<div class="side"><p>ยอดรวม</p><div class="huge">${baht(d.total)}</div>${disc}</div></div>`;
+  if (mode === 'cart') body = `<div class="split">${bill}<section class="dpay">${banner}<div class="dmain"><div class="bubble">🐳</div><p>ตรวจสอบรายการได้เลยค่ะ</p></div></section></div>`;
   else if (mode === 'qr') {
     const left = Math.max(0, Math.floor((new Date(d.expires_at) - Date.now() - offset) / 1000));
-    body = `<div class="split">${table}<div class="side"><p>สแกนจ่ายด้วยพร้อมเพย์</p><div class="huge">${baht(d.total)}</div>${disc}
-      ${left ? `<div class="qr">${qrSvg(promptpayPayload(d.promptpay, d.total))}</div><p>🔒 ล็อคยอดบิล #${d.id} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</p>` : '<p class="expired">QR หมดเวลา กรุณาแจ้งพนักงาน</p>'}</div></div>`;
-  } else if (mode === 'paid') body = `<div class="center"><div class="check">✓</div><h1>ชำระเงินเรียบร้อย</h1><div class="huge">${baht(d.total)}</div>${d.method === 'cash' ? `<h2>เงินทอน ${baht(d.change)}</h2>` : ''}<p>ขอบคุณค่ะ</p></div>`;
-  else body = `<div class="center"><h1>${esc(d.store || 'DualPay')}</h1><p>ยินดีต้อนรับ</p></div>`;
-  const html = `<header><b>${esc(d.store || 'DualPay')}</b></header>${body}`;
+    body = `<div class="split">${bill}<section class="dpay">${banner}<div class="dmain">
+      ${left ? `<span class="tag">พร้อมเพย์ · PromptPay</span><div class="qr">${qrSvg(promptpayPayload(d.promptpay, d.total))}</div><p>สแกนด้วยแอปธนาคารได้เลยค่ะ</p><span class="lock">🔒 ล็อคยอดบิล #${d.id} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>` : '<div class="bubble">⏰</div><p>QR หมดเวลา กรุณาแจ้งพนักงานค่ะ</p>'}</div></section></div>`;
+  } else if (mode === 'paid') body = `<div class="center"><div class="bubble check">✓</div><h1>ชำระเงินเรียบร้อย</h1><div class="huge">${baht(d.total)}</div>${d.method === 'cash' ? `<h2>เงินทอน ${baht(d.change)}</h2>` : ''}<p>ขอบคุณค่ะ 💙</p></div>`;
+  else body = `<div class="center"><div class="bubble">🐳</div><h1>${esc(d.store || 'DualPay')}</h1><p>ยินดีต้อนรับค่ะ</p></div>`;
+  const html = `<header><b>🐳 ${esc(d.store || 'DualPay')}</b></header>${body}`;
   if (html !== lastHtml) { $('#screen').innerHTML = lastHtml = html; const l = $('.list'); if (l) l.scrollTop = l.scrollHeight; }
 }
 async function fetchRow() {
