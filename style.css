@@ -1,4 +1,4 @@
-:root{--ink:#34406b;--soft:#8a94b8;--brand:#5b7cf0;--brand2:#7fb4ff;--tint:#eef3ff;--mint:#e4f7f4;--bg:#f7f9ff;--line:#e3e9fa;--bad:#c4527a;--shadow:0 6px 20px #6b83d414}
+:root{--ink:#4a4e7a;--soft:#9a9ec0;--brand:#7278d8;--brand2:#b8c8ff;--tint:#f1f0ff;--mint:#e6f8f6;--bg:#fbfaff;--line:#ebe8fb;--bad:#c4527a;--shadow:0 6px 20px #9a9ee81a;--sweet:linear-gradient(135deg,#cde4ff,#e0d4ff)}
 *{box-sizing:border-box}
 body{margin:0;font-family:'Mitr',system-ui,sans-serif;font-weight:300;background:var(--bg);color:var(--ink)}
 b,h1,h2,h3{font-weight:500}h1,h2,h3{margin:.3em 0}
@@ -107,3 +107,8 @@ img.emoji{object-fit:cover;width:84px;height:84px;border-radius:18px}
 }
 @media print{body *{visibility:hidden}#receipt,#receipt *{visibility:visible}#receipt{position:absolute;left:0;top:0;width:72mm;font-size:12px}
   .overlay,.overlay .card{position:static;max-height:none;overflow:visible;border:0;padding:0;display:block;background:none;box-shadow:none;animation:none}}
+/* โทนพาสเทลหวาน */
+.btn.primary,.chip.on,.seg button.on,.days button.on,.stat.hero,.banner{background:var(--sweet);color:#3f4380;border-color:transparent}
+.btn.primary{box-shadow:0 6px 16px #b3b0f04d}.btn.primary:hover{background:var(--sweet);filter:brightness(.97)}
+.banner .huge{color:#3f4380}
+.overlay{background:#b9bdf055}
