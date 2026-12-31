@@ -1,7 +1,7 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DualPay — หน้าพนักงาน</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body class="pos">
 <header>
   <a class="burger" href="admin.html" aria-label="เมนูแอดมิน">☰</a>
@@ -24,7 +24,7 @@
     <div class="billhead"><h2>รายการบิล</h2><button class="link" id="holdBtn">พักบิล</button><button class="link" id="recallBtn">เรียกบิล</button><button class="link" id="clearBtn">ล้าง</button></div>
     <div id="lines"></div>
     <div class="sums">
-      <label class="row">ส่วนลด (บาท)<input id="discount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label class="row">ส่วนลด (บาท)<input id="discount" type="number" min="0" step="0.01" inputmode="decimal" autocomplete="off"></label>
       <div class="row total"><span>ยอดสุทธิ</span><b id="total">฿0.00</b></div>
       <div class="pay"><button class="btn big" id="cashBtn">เงินสด</button><button class="btn big primary" id="qrBtn">สแกนจ่าย</button></div>
     </div>
