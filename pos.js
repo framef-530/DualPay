@@ -25,7 +25,7 @@ function render() {
       <small class="${p.stock <= D.settings.low_stock ? 'low' : ''}">${p.stock <= 0 ? 'สินค้าหมด' : 'เหลือ ' + p.stock}</small></button>`).join('') || '<p class="muted">ไม่พบสินค้า</p>';
   $('#lines').innerHTML = cart.map(c => { const p = product(c.id); return `<div class="line">
       <div><b>${esc(p.name)}</b><small>${baht(p.price)}</small></div>
-      <div class="qty"><button data-d="-1" data-id="${c.id}">−</button><span>${c.qty}</span><button data-d="1" data-id="${c.id}">+</button></div>
+      <div class="qty"><button data-d="-1" data-id="${c.id}">${icon('minus')}</button><span>${c.qty}</span><button data-d="1" data-id="${c.id}">${icon('plus')}</button></div>
       <b>${baht(p.price * c.qty)}</b></div>`; }).join('') || '<p class="muted empty">กดสินค้าหรือสแกนบาร์โค้ดเพื่อเริ่มบิล</p>';
   $('#total').textContent = baht(total());
   $('#cashBtn').disabled = $('#qrBtn').disabled = !cart.length || !!D.pending;
@@ -99,7 +99,7 @@ function qrModal(o) {
   };
   const timer = setInterval(tick, 1000); tick();
   const act = a => guard(async () => {
-    if (a === 'cancel' && !await ui.confirm('ยกเลิกบิลนี้?', 'ถ้าลูกค้าโอนเงินแล้ว ห้ามยกเลิก', {ok: 'ยกเลิกบิล', danger: true, icon: '⚠️'})) return;
+    if (a === 'cancel' && !await ui.confirm('ยกเลิกบิลนี้?', 'ถ้าลูกค้าโอนเงินแล้ว ห้ามยกเลิก', {ok: 'ยกเลิกบิล', danger: true, icon: 'warn'})) return;
     let r;
     try { r = await rpc('dp_qr_action', {p_token: session.token, p_order: o.id, p_action: a}); }
     catch (e) { await load(); if (!D.pending) closeModal(); throw e; }
@@ -175,10 +175,10 @@ $('#scanBtn').onclick = camera;
 $('#displayBtn').onclick = () => open('display.html?r=' + encodeURIComponent(REG), 'dp_display');
 $('#shiftBtn').onclick = guard(async () => {
   const opening = !D.shift;
-  const f = await ui.form(opening ? 'เปิดกะ' : 'ปิดกะ', [{name: 'amount', label: opening ? 'เงินทอนตั้งต้นในลิ้นชัก (บาท)' : 'นับเงินสดในลิ้นชักได้ (บาท)', attr: 'type="number" min="0" step="0.01" inputmode="decimal" required'}], opening ? 'เปิดกะ' : 'ปิดกะ', '💰');
+  const f = await ui.form(opening ? 'เปิดกะ' : 'ปิดกะ', [{name: 'amount', label: opening ? 'เงินทอนตั้งต้นในลิ้นชัก (บาท)' : 'นับเงินสดในลิ้นชักได้ (บาท)', attr: 'type="number" min="0" step="0.01" inputmode="decimal" required'}], opening ? 'เปิดกะ' : 'ปิดกะ', 'money');
   if (!f) return;
   const h = await rpc('dp_shift', {p_token: session.token, p_register: REG, p_action: opening ? 'open' : 'close', p_amount: +f.amount});
-  if (!opening) await ui.alert('ปิดกะเรียบร้อย', `<div class="row"><span>ควรมี</span><b>${baht(h.expected_cash)}</b></div><div class="row"><span>นับได้</span><b>${baht(h.counted_cash)}</b></div><div class="row"><span>ส่วนต่าง</span><b>${baht(h.counted_cash - h.expected_cash)}</b></div>`, '💰');
+  if (!opening) await ui.alert('ปิดกะเรียบร้อย', `<div class="row"><span>ควรมี</span><b>${baht(h.expected_cash)}</b></div><div class="row"><span>นับได้</span><b>${baht(h.counted_cash)}</b></div><div class="row"><span>ส่วนต่าง</span><b>${baht(h.counted_cash - h.expected_cash)}</b></div>`, 'money');
   await load();
 });
 $('#logoutBtn').onclick = guard(async () => { await rpc('dp_logout', {p_token: session.token}); localStorage.removeItem('dp_cashier'); location.reload(); });
