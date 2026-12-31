@@ -10,13 +10,13 @@ function draw() {
     <div class="dsum"><div class="row"><span>รวมสินค้า</span><span>${baht(d.subtotal)}</span></div><div class="row"><span>ส่วนลด</span><span>-${baht(d.discount)}</span></div><div class="row net"><span>ยอดสุทธิ</span><b>${baht(d.total)}</b></div></div></section>`;
   const banner = `<div class="banner"><span>ยอดชำระ</span><div class="huge">${baht(d.total)}</div></div>`;
   let body;
-  if (mode === 'cart') body = `<div class="split">${bill}<section class="dpay">${banner}<div class="dmain"><div class="bubble">🐳</div><p>ตรวจสอบรายการได้เลยค่ะ</p></div></section></div>`;
+  if (mode === 'cart') body = `<div class="split">${bill}<section class="dpay">${banner}<div class="dmain"><div class="bubble">🐳</div><p>ตรวจสอบรายการได้เลย</p></div></section></div>`;
   else if (mode === 'qr') {
     const left = Math.max(0, Math.floor((new Date(d.expires_at) - Date.now() - offset) / 1000));
     body = `<div class="split">${bill}<section class="dpay">${banner}<div class="dmain">
-      ${left ? `<span class="tag">พร้อมเพย์ · PromptPay</span><div class="qr">${qrSvg(promptpayPayload(d.promptpay, d.total))}</div><p>สแกนด้วยแอปธนาคารได้เลยค่ะ</p><span class="lock">🔒 ล็อคยอดบิล #${d.id} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>` : '<div class="bubble">⏰</div><p>QR หมดเวลา กรุณาแจ้งพนักงานค่ะ</p>'}</div></section></div>`;
-  } else if (mode === 'paid') body = `<div class="center"><div class="bubble check">✓</div><h1>ชำระเงินเรียบร้อย</h1><div class="huge">${baht(d.total)}</div>${d.method === 'cash' ? `<h2>เงินทอน ${baht(d.change)}</h2>` : ''}<p>ขอบคุณค่ะ 💙</p></div>`;
-  else body = `<div class="center"><div class="bubble">🐳</div><h1>${esc(d.store || 'DualPay')}</h1><p>ยินดีต้อนรับค่ะ</p></div>`;
+      ${left ? `<span class="tag">พร้อมเพย์ · PromptPay</span><div class="qr">${qrSvg(promptpayPayload(d.promptpay, d.total))}</div><p>สแกนด้วยแอปธนาคารได้เลย</p><span class="lock"> ล็อคยอดบิล #${d.id} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>` : '<div class="bubble">⏰</div><p>QR หมดเวลา กรุณาแจ้งพนักงาน</p>'}</div></section></div>`;
+  } else if (mode === 'paid') body = `<div class="center"><div class="bubble check">✓</div><h1>ชำระเงินเรียบร้อย</h1><div class="huge">${baht(d.total)}</div>${d.method === 'cash' ? `<h2>เงินทอน ${baht(d.change)}</h2>` : ''}<p>ขอบคุณที่ใช้บริการ</p></div>`;
+  else body = `<div class="center"><div class="bubble">🐳</div><h1>${esc(d.store || 'DualPay')}</h1><p>ยินดีต้อนรับ</p></div>`;
   const html = `<header><b>🐳 ${esc(d.store || 'DualPay')}</b></header>${body}`;
   if (html !== lastHtml) { $('#screen').innerHTML = lastHtml = html; const l = $('.list'); if (l) l.scrollTop = l.scrollHeight; }
 }
